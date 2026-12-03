@@ -56,8 +56,14 @@ describe('Row-Level Security', () => {
   });
 
   it('a tenant only sees its own rows, with no WHERE clause at all', async () => {
-    const a = await asTenant(TENANT_A, async () => (await pg.query('SELECT name FROM customers ORDER BY name')).rows);
-    const b = await asTenant(TENANT_B, async () => (await pg.query('SELECT name FROM customers')).rows);
+    const a = await asTenant(
+      TENANT_A,
+      async () => (await pg.query('SELECT name FROM customers ORDER BY name')).rows,
+    );
+    const b = await asTenant(
+      TENANT_B,
+      async () => (await pg.query('SELECT name FROM customers')).rows,
+    );
     expect(a.map((r) => r.name)).toEqual(['A customer 1', 'A customer 2']);
     expect(b.map((r) => r.name)).toEqual(['B customer 1']);
   });
@@ -105,7 +111,10 @@ describe('Row-Level Security', () => {
         ]),
       ),
     ).rejects.toMatchObject({ code: '42501' });
-    const visible = await asTenant(TENANT_A, async () => (await pg.query('SELECT slug FROM tenants')).rows);
+    const visible = await asTenant(
+      TENANT_A,
+      async () => (await pg.query('SELECT slug FROM tenants')).rows,
+    );
     expect(visible).toEqual([{ slug: 'tenant-a' }]);
   });
 
@@ -127,18 +136,26 @@ describe('Row-Level Security', () => {
   it('tax numbers are unique per tenant, not globally (partial unique index)', async () => {
     // both tenants already use tax_no 111; a duplicate within one tenant fails
     await expect(
-      pg.query("INSERT INTO customers (tenant_id, name, tax_no) VALUES ($1, 'dup', '111')", [TENANT_A]),
+      pg.query("INSERT INTO customers (tenant_id, name, tax_no) VALUES ($1, 'dup', '111')", [
+        TENANT_A,
+      ]),
     ).rejects.toMatchObject({ code: '23505', constraint: 'customers_tenant_tax_no_key' });
     // NULL tax numbers never collide
-    await pg.query("INSERT INTO customers (tenant_id, name) VALUES ($1, 'n1'), ($1, 'n2')", [TENANT_A]);
+    await pg.query("INSERT INTO customers (tenant_id, name) VALUES ($1, 'n1'), ($1, 'n2')", [
+      TENANT_A,
+    ]);
   });
 
   it('business rules live in CHECK constraints as well', async () => {
     await expect(
-      pg.query("INSERT INTO customers (tenant_id, name, credit_limit) VALUES ($1, 'x', -1)", [TENANT_A]),
+      pg.query("INSERT INTO customers (tenant_id, name, credit_limit) VALUES ($1, 'x', -1)", [
+        TENANT_A,
+      ]),
     ).rejects.toMatchObject({ code: '23514', constraint: 'customers_credit_limit_non_negative' });
     await expect(
-      pg.query("INSERT INTO customers (tenant_id, name, status) VALUES ($1, 'x', 'weird')", [TENANT_A]),
+      pg.query("INSERT INTO customers (tenant_id, name, status) VALUES ($1, 'x', 'weird')", [
+        TENANT_A,
+      ]),
     ).rejects.toMatchObject({ code: '23514', constraint: 'customers_status_valid' });
   });
 
@@ -151,7 +168,10 @@ describe('Row-Level Security', () => {
   });
 
   it('tenant_id_by_slug is the only lookup that crosses the boundary', async () => {
-    const id = await asTenant(null, async () => (await pg.query("SELECT tenant_id_by_slug('tenant-b') AS id")).rows[0].id);
+    const id = await asTenant(
+      null,
+      async () => (await pg.query("SELECT tenant_id_by_slug('tenant-b') AS id")).rows[0].id,
+    );
     expect(id).toBe(TENANT_B);
   });
 

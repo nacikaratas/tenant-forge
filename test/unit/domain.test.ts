@@ -1,4 +1,8 @@
-import { assertStrongPassword, assertValidSlug, normaliseEmail } from '../../src/domain/credentials';
+import {
+  assertStrongPassword,
+  assertValidSlug,
+  normaliseEmail,
+} from '../../src/domain/credentials';
 import { DomainError } from '../../src/domain/errors';
 import {
   DEFAULT_ROLES,
@@ -77,7 +81,11 @@ describe('refresh token rotation rules', () => {
 
   it('round-trips the wire format', () => {
     const wire = formatRefreshToken({ tenantId: UUID_A, tokenId: UUID_B, secret: 'abc_DEF-123' });
-    expect(parseRefreshToken(wire)).toEqual({ tenantId: UUID_A, tokenId: UUID_B, secret: 'abc_DEF-123' });
+    expect(parseRefreshToken(wire)).toEqual({
+      tenantId: UUID_A,
+      tokenId: UUID_B,
+      secret: 'abc_DEF-123',
+    });
   });
 
   it.each(['', 'a.b', `${UUID_A}.${UUID_B}`, `x.${UUID_B}.s`, `${UUID_A}.${UUID_B}.s.extra`])(
@@ -94,7 +102,9 @@ describe('refresh token rotation rules', () => {
   it('flags an already used token as reuse (even if it is also expired)', () => {
     const used = { ...base, revokedAt: new Date('2026-12-02T00:00:00Z') };
     expect(decideRefresh(used, now)).toBe('reuse');
-    expect(decideRefresh({ ...used, expiresAt: new Date('2026-12-01T00:00:00Z') }, now)).toBe('reuse');
+    expect(decideRefresh({ ...used, expiresAt: new Date('2026-12-01T00:00:00Z') }, now)).toBe(
+      'reuse',
+    );
   });
 
   it('expires old tokens, including at the exact boundary', () => {

@@ -5,7 +5,10 @@ import { JwtTokenService } from '../../src/infrastructure/security/jwt-token-ser
 import { ScryptPasswordHasher } from '../../src/infrastructure/security/scrypt-hasher';
 
 const SECRET = 'a-very-long-secret-with-at-least-32-characters!!';
-const claims = { userId: '11111111-1111-4111-8111-111111111111', tenantId: '22222222-2222-4222-8222-222222222222' };
+const claims = {
+  userId: '11111111-1111-4111-8111-111111111111',
+  tenantId: '22222222-2222-4222-8222-222222222222',
+};
 
 describe('ScryptPasswordHasher', () => {
   const hasher = new ScryptPasswordHasher(2 ** 10); // cheap cost: tests only

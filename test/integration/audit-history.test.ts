@@ -15,10 +15,10 @@ describe('audit log and temporal history (triggers)', () => {
     await pg.query('BEGIN');
     try {
       await pg.query('SET LOCAL ROLE tf_app');
-      await pg.query("SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)", [
-        tenantId,
-        ACTOR,
-      ]);
+      await pg.query(
+        "SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)",
+        [tenantId, ACTOR],
+      );
       const result = await fn();
       await pg.query('COMMIT');
       return result;
@@ -31,10 +31,10 @@ describe('audit log and temporal history (triggers)', () => {
   beforeAll(async () => {
     env = await startTestEnv();
     pg = await env.admin();
-    await pg.query(`INSERT INTO tenants (id, slug, name) VALUES ($1,'tenant-a','A'), ($2,'tenant-b','B')`, [
-      TENANT_A,
-      TENANT_B,
-    ]);
+    await pg.query(
+      `INSERT INTO tenants (id, slug, name) VALUES ($1,'tenant-a','A'), ($2,'tenant-b','B')`,
+      [TENANT_A, TENANT_B],
+    );
   }, 120_000);
   afterAll(async () => {
     await pg.end();
@@ -47,13 +47,18 @@ describe('audit log and temporal history (triggers)', () => {
         "INSERT INTO customers (tenant_id, name, credit_limit) VALUES ($1, 'Acme', 100) RETURNING id",
         [TENANT_A],
       );
-      await pg.query("UPDATE customers SET name = 'Acme Ltd', credit_limit = 250 WHERE id = $1", [rows[0].id]);
+      await pg.query("UPDATE customers SET name = 'Acme Ltd', credit_limit = 250 WHERE id = $1", [
+        rows[0].id,
+      ]);
       return rows[0].id as string;
     });
     await asApp(TENANT_A, () => pg.query('DELETE FROM customers WHERE id = $1', [id]));
 
     const { rows } = await asApp(TENANT_A, () =>
-      pg.query('SELECT operation, actor_id, diff, old_data, new_data FROM audit_log WHERE record_id = $1 ORDER BY id', [id]),
+      pg.query(
+        'SELECT operation, actor_id, diff, old_data, new_data FROM audit_log WHERE record_id = $1 ORDER BY id',
+        [id],
+      ),
     );
     expect(rows.map((r) => r.operation)).toEqual(['INSERT', 'UPDATE', 'DELETE']);
     expect(rows.every((r) => r.actor_id === ACTOR)).toBe(true);
@@ -73,7 +78,9 @@ describe('audit log and temporal history (triggers)', () => {
       );
       return rows[0].id as string;
     });
-    await asApp(TENANT_A, () => pg.query("UPDATE customers SET name = 'Quiet Co' WHERE id = $1", [id]));
+    await asApp(TENANT_A, () =>
+      pg.query("UPDATE customers SET name = 'Quiet Co' WHERE id = $1", [id]),
+    );
     const { rows } = await asApp(TENANT_A, () =>
       pg.query('SELECT operation FROM audit_log WHERE record_id = $1', [id]),
     );
@@ -86,29 +93,39 @@ describe('audit log and temporal history (triggers)', () => {
         "INSERT INTO users (tenant_id, email, password_hash, display_name) VALUES ($1,'x@y.com','SECRET-HASH-1','X') RETURNING id",
         [TENANT_A],
       );
-      await pg.query("UPDATE users SET password_hash = 'SECRET-HASH-2' WHERE id = $1", [rows[0].id]);
+      await pg.query("UPDATE users SET password_hash = 'SECRET-HASH-2' WHERE id = $1", [
+        rows[0].id,
+      ]);
       return rows[0].id as string;
     });
     const { rows } = await asApp(TENANT_A, () =>
-      pg.query('SELECT old_data, new_data, diff FROM audit_log WHERE record_id = $1 ORDER BY id', [id]),
+      pg.query('SELECT old_data, new_data, diff FROM audit_log WHERE record_id = $1 ORDER BY id', [
+        id,
+      ]),
     );
     expect(JSON.stringify(rows)).not.toContain('SECRET-HASH');
     expect(rows[1].diff).toEqual({ password_hash: { old: '[REDACTED]', new: '[REDACTED]' } });
   });
 
-  it('tenants cannot read each other\'s audit trail', async () => {
+  it("tenants cannot read each other's audit trail", async () => {
     await asApp(TENANT_B, () =>
       pg.query("INSERT INTO customers (tenant_id, name) VALUES ($1, 'B only')", [TENANT_B]),
     );
-    const seenByA = await asApp(TENANT_A, () => pg.query("SELECT 1 FROM audit_log WHERE new_data->>'name' = 'B only'"));
+    const seenByA = await asApp(TENANT_A, () =>
+      pg.query("SELECT 1 FROM audit_log WHERE new_data->>'name' = 'B only'"),
+    );
     expect(seenByA.rowCount).toBe(0);
   });
 
   it('is append-only for the application role and for the owner', async () => {
-    await expect(asApp(TENANT_A, () => pg.query("UPDATE audit_log SET operation = 'INSERT'"))).rejects.toMatchObject({
+    await expect(
+      asApp(TENANT_A, () => pg.query("UPDATE audit_log SET operation = 'INSERT'")),
+    ).rejects.toMatchObject({
       code: '42501',
     });
-    await expect(asApp(TENANT_A, () => pg.query('DELETE FROM audit_log'))).rejects.toMatchObject({ code: '42501' });
+    await expect(asApp(TENANT_A, () => pg.query('DELETE FROM audit_log'))).rejects.toMatchObject({
+      code: '42501',
+    });
     // the owner has the privilege, but the trigger still refuses
     await expect(pg.query('DELETE FROM audit_log')).rejects.toMatchObject({ code: '23001' });
   });
@@ -174,7 +191,9 @@ describe('audit log and temporal history (triggers)', () => {
       await sleep(30);
       const { rows: t1 } = await pg.query('SELECT clock_timestamp() AS t');
       await sleep(30);
-      await asApp(TENANT_A, () => pg.query("UPDATE customers SET name = 'v2', credit_limit = 200 WHERE id = $1", [id]));
+      await asApp(TENANT_A, () =>
+        pg.query("UPDATE customers SET name = 'v2', credit_limit = 200 WHERE id = $1", [id]),
+      );
       await sleep(30);
       const { rows: t2 } = await pg.query('SELECT clock_timestamp() AS t');
       await sleep(30);
@@ -214,7 +233,9 @@ describe('audit log and temporal history (triggers)', () => {
         await pg.query("UPDATE customers SET name = 'tmp-3' WHERE id = $1", [rows[0].id]);
         return rows[0].id as string;
       });
-      const { rows } = await asApp(TENANT_A, () => pg.query('SELECT 1 FROM record_history WHERE record_id = $1', [id]));
+      const { rows } = await asApp(TENANT_A, () =>
+        pg.query('SELECT 1 FROM record_history WHERE record_id = $1', [id]),
+      );
       expect(rows).toHaveLength(0);
     });
 
@@ -235,9 +256,13 @@ describe('audit log and temporal history (triggers)', () => {
     });
 
     it('history is tenant-scoped and append-only for the application role', async () => {
-      const visibleToB = await asApp(TENANT_B, () => pg.query("SELECT 1 FROM record_history WHERE data->>'name' LIKE 'v%'"));
+      const visibleToB = await asApp(TENANT_B, () =>
+        pg.query("SELECT 1 FROM record_history WHERE data->>'name' LIKE 'v%'"),
+      );
       expect(visibleToB.rowCount).toBe(0);
-      await expect(asApp(TENANT_A, () => pg.query('DELETE FROM record_history'))).rejects.toMatchObject({ code: '42501' });
+      await expect(
+        asApp(TENANT_A, () => pg.query('DELETE FROM record_history')),
+      ).rejects.toMatchObject({ code: '42501' });
     });
   });
 });
