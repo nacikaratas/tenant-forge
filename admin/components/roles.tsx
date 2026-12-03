@@ -51,12 +51,16 @@ export function RolesTab({ me }: { me: Me }) {
 
   return (
     <>
-      <div className="top"><h2>Roles &amp; permission matrix</h2></div>
+      <div className="top">
+        <h2>Roles &amp; permission matrix</h2>
+      </div>
       {canWrite && (
         <form className="card row" onSubmit={create}>
           <input name="name" placeholder="New role name (e.g. accountant)" required />
           <button className="btn">Create role</button>
-          <span className="muted">System roles (admin, manager, viewer) are read-only; custom roles are editable below.</span>
+          <span className="muted">
+            System roles (admin, manager, viewer) are read-only; custom roles are editable below.
+          </span>
         </form>
       )}
       {error && <div className="err">{error}</div>}
@@ -64,12 +68,22 @@ export function RolesTab({ me }: { me: Me }) {
         <div className="card" style={{ overflowX: 'auto' }}>
           <table className="matrix">
             <thead>
-              <tr><th>Permission</th>{matrix.roles.map((r) => <th key={r.id}>{r.name}{r.isSystem ? ' 🔒' : ''}</th>)}</tr>
+              <tr>
+                <th>Permission</th>
+                {matrix.roles.map((r) => (
+                  <th key={r.id}>
+                    {r.name}
+                    {r.isSystem ? ' 🔒' : ''}
+                  </th>
+                ))}
+              </tr>
             </thead>
             <tbody>
               {matrix.permissions.map((p) => (
                 <tr key={p}>
-                  <td><code>{p}</code></td>
+                  <td>
+                    <code>{p}</code>
+                  </td>
                   {matrix.roles.map((r) => (
                     <td key={r.id}>
                       <input

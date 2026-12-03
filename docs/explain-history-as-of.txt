@@ -1,0 +1,13 @@
+EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF)
+SELECT data FROM record_history
+ WHERE table_name = 'customers' AND record_id = 'f694109f-34be-44c1-926d-264e89bb8e1c' AND sys_period @> now() - interval '5 seconds';
+
+Index Scan using record_history_no_overlap on record_history (actual rows=0 loops=1)
+  Index Cond: ((table_name = 'customers'::text) AND (record_id = 'f694109f-34be-44c1-926d-264e89bb8e1c'::uuid))
+  Filter: ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) AND (sys_period @> (now() - '00:00:05'::interval)))
+  Rows Removed by Filter: 3
+  Buffers: shared hit=50
+Planning:
+  Buffers: shared hit=88
+Planning Time: 1.006 ms
+Execution Time: 0.763 ms

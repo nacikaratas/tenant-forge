@@ -1,0 +1,22 @@
+-- audit_log: 400025 rows in 17 partitions (monthly + default)
+EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF)
+SELECT id, occurred_at, operation FROM audit_log
+ WHERE occurred_at >= date_trunc('month', now() - interval '3 months')
+   AND occurred_at <  date_trunc('month', now() - interval '2 months')
+   AND table_name = 'bulk'
+ ORDER BY occurred_at DESC LIMIT 50;
+
+Limit (actual rows=50 loops=1)
+  Buffers: shared hit=52
+  ->  Merge Append (actual rows=50 loops=1)
+        Sort Key: audit_log.occurred_at DESC
+        Buffers: shared hit=52
+        Subplans Removed: 16
+        ->  Index Scan using audit_log_2026_09_tenant_id_occurred_at_idx on audit_log_2026_09 audit_log_1 (actual rows=50 loops=1)
+              Index Cond: ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) AND (occurred_at >= date_trunc('month'::text, (now() - '3 mons'::interval))) AND (occurred_at < date_trunc('month'::text, (now() - '2 mons'::interval))))
+              Filter: (table_name = 'bulk'::text)
+              Buffers: shared hit=52
+Planning:
+  Buffers: shared hit=266
+Planning Time: 5.288 ms
+Execution Time: 0.211 ms

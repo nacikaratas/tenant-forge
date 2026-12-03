@@ -12,19 +12,24 @@ export function AuditTab() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [error, setError] = useState('');
 
-  const load = useCallback(async (after?: string) => {
-    try {
-      const params = new URLSearchParams({ limit: '25' });
-      if (table) params.set('table', table);
-      if (after) params.set('cursor', after);
-      const page = await api<{ items: AuditItem[]; nextCursor: string | null }>(`/audit-log?${params}`);
-      setItems((prev) => (after ? [...prev, ...page.items] : page.items));
-      setCursor(page.nextCursor);
-      setError('');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load');
-    }
-  }, [table]);
+  const load = useCallback(
+    async (after?: string) => {
+      try {
+        const params = new URLSearchParams({ limit: '25' });
+        if (table) params.set('table', table);
+        if (after) params.set('cursor', after);
+        const page = await api<{ items: AuditItem[]; nextCursor: string | null }>(
+          `/audit-log?${params}`,
+        );
+        setItems((prev) => (after ? [...prev, ...page.items] : page.items));
+        setCursor(page.nextCursor);
+        setError('');
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Failed to load');
+      }
+    },
+    [table],
+  );
 
   useEffect(() => {
     void load();
@@ -44,25 +49,50 @@ export function AuditTab() {
       {error && <div className="err">{error}</div>}
       <div className="card">
         <table>
-          <thead><tr><th>When</th><th>Op</th><th>Table</th><th>Changes (written by a database trigger)</th></tr></thead>
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>Op</th>
+              <th>Table</th>
+              <th>Changes (written by a database trigger)</th>
+            </tr>
+          </thead>
           <tbody>
             {items.map((i) => (
               <tr key={i.id}>
                 <td className="muted">{new Date(i.occurredAt).toLocaleString()}</td>
-                <td><span className={`pill ${i.operation}`}>{i.operation}</span></td>
+                <td>
+                  <span className={`pill ${i.operation}`}>{i.operation}</span>
+                </td>
                 <td>{i.tableName}</td>
                 <td className="diff">
-                  {i.diff
-                    ? Object.entries(i.diff).map(([k, v]) => (
-                        <div key={k}>{k}: <del>{show(v.old)}</del> → <ins>{show(v.new)}</ins></div>
-                      ))
-                    : <span className="muted">{show((i.newData ?? i.oldData)?.name ?? (i.newData ?? i.oldData)?.email ?? i.recordId)}</span>}
+                  {i.diff ? (
+                    Object.entries(i.diff).map(([k, v]) => (
+                      <div key={k}>
+                        {k}: <del>{show(v.old)}</del> → <ins>{show(v.new)}</ins>
+                      </div>
+                    ))
+                  ) : (
+                    <span className="muted">
+                      {show(
+                        (i.newData ?? i.oldData)?.name ??
+                          (i.newData ?? i.oldData)?.email ??
+                          i.recordId,
+                      )}
+                    </span>
+                  )}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        {cursor && <p><button className="btn ghost" onClick={() => load(cursor)}>Load older</button></p>}
+        {cursor && (
+          <p>
+            <button className="btn ghost" onClick={() => load(cursor)}>
+              Load older
+            </button>
+          </p>
+        )}
       </div>
     </>
   );

@@ -46,9 +46,15 @@ export function App() {
     <div className="shell">
       <aside className="side">
         <h1>tenant-forge</h1>
-        <div className="tenant">{me.tenant.name} · /{me.tenant.slug}</div>
+        <div className="tenant">
+          {me.tenant.name} · /{me.tenant.slug}
+        </div>
         {allowed.map((t) => (
-          <button key={t.id} className={current?.id === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
+          <button
+            key={t.id}
+            className={current?.id === t.id ? 'on' : ''}
+            onClick={() => setTab(t.id)}
+          >
             {t.label}
           </button>
         ))}
@@ -96,8 +102,18 @@ function AuthForm({ onDone }: { onDone: () => Promise<void> }) {
       <h1>tenant-forge</h1>
       <div className="muted">Multi-tenant ERP core · Row-Level Security</div>
       <div className="tabs" style={{ marginTop: 16 }}>
-        <button className={`btn ${mode === 'login' ? '' : 'ghost'}`} onClick={() => setMode('login')}>Sign in</button>
-        <button className={`btn ${mode === 'register' ? '' : 'ghost'}`} onClick={() => setMode('register')}>Create tenant</button>
+        <button
+          className={`btn ${mode === 'login' ? '' : 'ghost'}`}
+          onClick={() => setMode('login')}
+        >
+          Sign in
+        </button>
+        <button
+          className={`btn ${mode === 'register' ? '' : 'ghost'}`}
+          onClick={() => setMode('register')}
+        >
+          Create tenant
+        </button>
       </div>
       <form onSubmit={submit}>
         {mode === 'register' ? (
@@ -110,9 +126,16 @@ function AuthForm({ onDone }: { onDone: () => Promise<void> }) {
           <input name="tenant" placeholder="Tenant slug (e.g. acme)" required />
         )}
         <input name="email" type="email" placeholder="E-mail" required />
-        <input name="password" type="password" placeholder="Password (10+ chars, letter + digit)" required />
+        <input
+          name="password"
+          type="password"
+          placeholder="Password (10+ chars, letter + digit)"
+          required
+        />
         {error && <div className="err">{error}</div>}
-        <button className="btn" disabled={busy}>{mode === 'login' ? 'Sign in' : 'Create tenant & admin'}</button>
+        <button className="btn" disabled={busy}>
+          {mode === 'login' ? 'Sign in' : 'Create tenant & admin'}
+        </button>
       </form>
     </div>
   );
